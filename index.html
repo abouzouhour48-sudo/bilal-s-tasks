@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 1rem; }
+.tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+.tab { padding: 8px 20px; border-radius: 8px; border: 1px solid #ddd; background: transparent; cursor: pointer; font-size: 14px; color: #666; }
+.tab.active { background: #e8e8e8; color: #111; font-weight: 500; }
+.panel { display: none; }
+.panel.active { display: block; }
+.card { background: white; border: 1px solid #eee; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+label { font-size: 13px; color: #666; display: block; margin-bottom: 6px; margin-top: 12px; }
+label:first-child { margin-top: 0; }
+input, textarea { width: 100%; font-family: Arial; font-size: 14px; padding: 8px; border: 1px solid #ddd; border-radius: 6px; }
+textarea { resize: vertical; min-height: 80px; }
+.priority-row { display: flex; gap: 8px; margin-top: 12px; }
+.priority-btn { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid #ddd; background: transparent; cursor: pointer; font-size: 13px; }
+.sel-normal { background: #EAF3DE; color: #3B6D11; border-color: #639922; }
+.sel-urgent { background: #FAEEDA; color: #854F0B; border-color: #BA7517; }
+.sel-asap { background: #FCEBEB; color: #A32D2D; border-color: #E24B4A; }
+.submit-btn { width: 100%; margin-top: 16px; padding: 10px; background: #f0f0f0; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.success-msg { text-align: center; padding: 1rem; color: #3B6D11; background: #EAF3DE; border-radius: 8px; margin-top: 1rem; font-size: 14px; display: none; }
+.error-msg { text-align: center; padding: 1rem; color: #A32D2D; background: #FCEBEB; border-radius: 8px; margin-top: 1rem; font-size: 14px; display: none; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+.stat { background: #f5f5f5; border-radius: 8px; padding: 0.75rem; text-align: center; }
+.stat-num { font-size: 24px; font-weight: 500; }
+.stat-label { font-size: 12px; color: #888; margin-top: 2px; }
+.filter-row { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+.filter-btn { padding: 5px 14px; border-radius: 8px; border: 1px solid #ddd; background: transparent; cursor: pointer; font-size: 12px; color: #666; }
+.filter-btn.active { background: #e8e8e8; color: #111; }
+.task-card { background: white; border: 1px solid #eee; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 10px; }
+.task-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.task-title { font-size: 15px; font-weight: 500; }
+.badge { font-size: 11px; padding: 3px 10px; border-radius: 6px; font-weight: 500; flex-shrink: 0; margin-left: 4px; }
+.badge-normal { background: #EAF3DE; color: #3B6D11; }
+.badge-urgent { background: #FAEEDA; color: #854F0B; }
+.badge-asap { background: #FCEBEB; color: #A32D2D; }
+.badge-todo { background: #E6F1FB; color: #185FA5; }
+.badge-done { background: #EAF3DE; color: #3B6D11; }
+.task-desc { font-size: 13px; color: #666; margin-bottom: 10px; line-height: 1.5; }
+.file-link { font-size: 13px; color: #185FA5; text-decoration: none; display: inline-block; margin-bottom: 8px; }
+.task-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #aaa; flex-wrap: wrap; gap: 6px; }
+.action-btn { padding: 4px 12px; border-radius: 6px; border: 1px solid #ddd; background: transparent; cursor: pointer; font-size: 12px; color: #3B6D11; border-color: #639922; }
+.empty { text-align: center; padding: 2rem; color: #aaa; font-size: 14px; }
+.loading { text-align: center; padding: 2rem; color: #888; font-size: 14px; }
+.refresh-btn { padding: 5px 14px; border-radius: 8px; border: 1px solid #ddd; background: transparent; cursor: pointer; font-size: 12px; color: #666; margin-left: auto; display: block; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('submit')">Submit a task</button>
+  <button class="tab" onclick="switchTab('dashboard')">My dashboard</button>
+</div>
+
+<div id="submit" class="panel active">
+  <div class="card">
+    <p style="font-size:13px;color:#888;margin-bottom:1rem;">Send a new editing task directly to Bilal.</p>
+    <label>Your name</label>
+    <input type="text" id="s-name" placeholder="e.g. Sara">
+    <label>Task title</label>
+    <input type="text" id="s-title" placeholder="e.g. Reel for brand X — 30 sec cut">
+    <label>Description / instructions</label>
+    <textarea id="s-desc" placeholder="Style, music, text, duration, references..."></textarea>
+    <label>File or footage link</label>
+    <input type="text" id="s-link" placeholder="Google Drive, WeTransfer, Dropbox...">
+    <label>Deadline</label>
+    <input type="date" id="s-date">
+    <label>Priority</label>
+    <div class="priority-row">
+      <button class="priority-btn sel-normal" data-p="Normal" onclick="selectP(this)">Normal</button>
+      <button class="priority-btn" data-p="Urgent" onclick="selectP(this)">Urgent</button>
+      <button class="priority-btn" data-p="ASAP" onclick="selectP(this)">ASAP</button>
+    </div>
+    <button class="submit-btn" id="submit-btn" onclick="submitTask()">Send task →</button>
+  </div>
+  <div class="success-msg" id="success-msg">Task sent! Bilal will see it in his dashboard.</div>
+  <div class="error-msg" id="error-msg">Something went wrong. Try again.</div>
+</div>
+
+<div id="dashboard" class="panel">
+  <div class="stats">
+    <div class="stat"><div class="stat-num" id="stat-total">—</div><div class="stat-label">Total</div></div>
+    <div class="stat"><div class="stat-num" id="stat-new">—</div><div class="stat-label">To do</div></div>
+    <div class="stat"><div class="stat-num" id="stat-done">—</div><div class="stat-label">Done</div></div>
+  </div>
+  <div class="filter-row">
+    <button class="filter-btn active" data-f="all" onclick="setFilter(this)">All</button>
+    <button class="filter-btn" data-f="todo" onclick="setFilter(this)">To do</button>
+    <button class="filter-btn" data-f="done" onclick="setFilter(this)">Done</button>
+    <button class="filter-btn" data-f="asap" onclick="setFilter(this)">ASAP</button>
+    <button class="refresh-btn" onclick="loadTasks()">↻ Refresh</button>
+  </div>
+  <div id="task-list"><div class="loading">Loading...</div></div>
+</div>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbzEw0vUdj--pFDswooomFmYJr5aT7e9vVddSWawB7pnn3_838U56SkQg7rqgvg9jrFR/exec";
+let allTasks = [];
+let selectedP = "Normal";
+let currentFilter = "all";
+
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['submit','dashboard'][i] === id));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id === 'dashboard') loadTasks();
+}
+
+function selectP(btn) {
+  selectedP = btn.dataset.p;
+  document.querySelectorAll('.priority-btn').forEach(b => {
+    b.className = 'priority-btn';
+    if(b.dataset.p === selectedP) b.classList.add('sel-' + selectedP.toLowerCase());
+  });
+}
+
+async function submitTask() {
+  const title = document.getElementById('s-title').value.trim();
+  if(!title) { alert('Please add a task title'); return; }
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Sending...';
+  document.getElementById('success-msg').style.display = 'none';
+  document.getElementById('error-msg').style.display = 'none';
+  const payload = {
+    name: document.getElementById('s-name').value.trim(),
+    title,
+    desc: document.getElementById('s-desc').value.trim(),
+    link: document.getElementById('s-link').value.trim(),
+    date: document.getElementById('s-date').value,
+    priority: selectedP
+  };
+  try {
+    await fetch(API, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+    document.getElementById('success-msg').style.display = 'block';
+    document.getElementById('s-name').value = '';
+    document.getElementById('s-title').value = '';
+    document.getElementById('s-desc').value = '';
+    document.getElementById('s-link').value = '';
+    document.getElementById('s-date').value = '';
+    selectP(document.querySelector('[data-p="Normal"]'));
+  } catch(err) {
+    document.getElementById('error-msg').style.display = 'block';
+  }
+  btn.disabled = false; btn.textContent = 'Send task →';
+}
+
+async function loadTasks() {
+  document.getElementById('task-list').innerHTML = '<div class="loading">Loading...</div>';
+  try {
+    const res = await fetch(API + '?t=' + Date.now());
+    const data = await res.json();
+    allTasks = (data.tasks || []).reverse();
+    renderTasks();
+  } catch(err) {
+    document.getElementById('task-list').innerHTML = '<div class="empty">Could not load tasks.</div>';
+  }
+}
+
+function setFilter(btn) {
+  currentFilter = btn.dataset.f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.f === currentFilter));
+  renderTasks();
+}
+
+async function markDone(id, current) {
+  const newStatus = current === 'Done' ? 'To Do' : 'Done';
+  try {
+    await fetch(API, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ updateId: id, status: newStatus }) });
+    allTasks = allTasks.map(t => t.id === id ? {...t, status: newStatus} : t);
+    renderTasks();
+  } catch(e) {}
+}
+
+function renderTasks() {
+  let filtered = allTasks;
+  if(currentFilter === 'todo') filtered = allTasks.filter(t => t.status !== 'Done');
+  else if(currentFilter === 'done') filtered = allTasks.filter(t => t.status === 'Done');
+  else if(currentFilter === 'asap') filtered = allTasks.filter(t => t.priority === 'ASAP');
+
+  document.getElementById('stat-total').textContent = allTasks.length;
+  document.getElementById('stat-new').textContent = allTasks.filter(t => t.status !== 'Done').length;
+  document.getElementById('stat-done').textContent = allTasks.filter(t => t.status === 'Done').length;
+
+  if(!filtered.length) { document.getElementById('task-list').innerHTML = '<div class="empty">No tasks yet.</div>'; return; }
+
+  document.getElementById('task-list').innerHTML = filtered.map(t => {
+    const p = (t.priority||'Normal').toLowerCase();
+    const isDone = t.status === 'Done';
+    const created = t.created ? new Date(t.created).toLocaleDateString('en-GB') : '';
+    return `
+    <div class="task-card" style="opacity:${isDone?'0.6':'1'}">
+      <div class="task-header">
+        <div class="task-title" style="text-decoration:${isDone?'line-through':'none'}">${t.title||''}</div>
+        <div style="display:flex;gap:4px;margin-left:8px;">
+          <span class="badge badge-${p}">${t.priority||'Normal'}</span>
+          <span class="badge badge-${isDone?'done':'todo'}">${isDone?'Done':'To Do'}</span>
+        </div>
+      </div>
+      ${t.desc?`<div class="task-desc">${t.desc}</div>`:''}
+      ${t.link?`<a class="file-link" href="${t.link}" target="_blank">📎 Open file</a>`:''}
+      <div class="task-meta">
+        <span>${t.name?'From: '+t.name+' · ':''}${created}${t.date?' · Due: '+t.date:''}</span>
+        <button class="action-btn" onclick="markDone(${t.id},'${t.status||''}')">${isDone?'Undo':'Mark done'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
